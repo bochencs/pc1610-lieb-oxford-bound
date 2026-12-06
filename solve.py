@@ -2,6 +2,7 @@
 """Optimize a 1024-shell radial density for the two-particle Lieb-Oxford bound (PC-1610)."""
 
 from pathlib import Path
+import argparse
 import json
 
 import numpy as np
@@ -41,6 +42,16 @@ def eval_trial(r_edges, log_b, n_quad=4096):
 
 
 def main():
+    parser = argparse.ArgumentParser(description="Generate a 1024-shell radial density table for PC-1610.")
+    parser.add_argument(
+        "-o",
+        "--output",
+        type=Path,
+        default=Path(__file__).resolve().parent / "generated" / "shells.json",
+        help="Output JSON path (default: generated/shells.json).",
+    )
+    args = parser.parse_args()
+
     u_edges = np.linspace(0.0, 1.0, N_SHELLS + 1)[1:]
     r_edges = u_edges**1.8
     r0 = np.concatenate(([0.0], r_edges[:-1]))
@@ -84,9 +95,8 @@ def main():
     m_ticks = [max(0, int(round(x * TICKS))) for x in m_best]
     m_ticks[int(np.argmax(m_ticks))] += 2 * TICKS - sum(m_ticks)
 
-    out_dir = Path(__file__).resolve().parent / "submission"
-    out_dir.mkdir(parents=True, exist_ok=True)
-    out_path = out_dir / "shells.json"
+    out_path = args.output
+    out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(
         json.dumps({"shells": [[r, m] for r, m in zip(r_ticks, m_ticks)]}, separators=(",", ":")),
         encoding="utf-8",
